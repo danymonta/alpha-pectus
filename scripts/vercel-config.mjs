@@ -59,7 +59,8 @@ export function costruisci() {
     rewrites,
     headers,
     // Email di richiamo: una volta al giorno alle 08:00 UTC (10:00 in Italia d'estate, 09:00 d'inverno). Il piano gratuito ammette un solo giro al giorno.
-    crons: [{ path: '/api/richiami', schedule: '0 8 * * *' }],
+    // Il secondo giro (06:00 UTC) interroga il database: tiene attivo Supabase gratuito, che altrimenti va in pausa dopo una settimana senza richieste.
+    crons: [{ path: '/api/richiami', schedule: '0 8 * * *' }, { path: '/api/ping', schedule: '0 6 * * *' }],
     functions: { 'api/richiami.js': { maxDuration: 60 } },
   };
 }
