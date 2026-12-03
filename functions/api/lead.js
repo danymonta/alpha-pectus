@@ -140,6 +140,18 @@ export const onRequestPost = async ({ request, env, waitUntil }) => {
     return json({ ok: true, token: await signToken(env, tokenId) });
   } catch (e) {
     console.error(e);
+    // Il database non risponde (per esempio il progetto è in pausa): il lead non va perso. I contatti arrivano per email a Dany.
+    try {
+      if (mailReady(env) && danyList(env).length) {
+        const testo = `Un lead ha completato il quiz ma NON è stato salvato nel database. Scrivigli tu.\n\nNome e cognome: ${lead.fullName}\nEmail: ${lead.email}\nWhatsApp: ${lead.whatsapp}\nPunteggio: ${result.scores.total}/100 (${result.temperature})\nErrore: ${String(e?.message ?? e).slice(0, 160)}`;
+        await Promise.race([
+          sendMail(env, { to: danyList(env), subject: `[Quiz] Lead NON salvato: ${lead.fullName}`, text: testo, html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${testo.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])}</pre>`, replyTo: lead.email }),
+          new Promise((r) => setTimeout(r, 5000)),
+        ]);
+      }
+    } catch (e2) {
+      console.error('avviso lead non salvato', e2);
+    }
     return json({ ok: false }, 500);
   }
 };
